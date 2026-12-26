@@ -1,0 +1,12 @@
+{
+  "name": "paravidya",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "esbuild": "^0.28.2"
+  }
+}

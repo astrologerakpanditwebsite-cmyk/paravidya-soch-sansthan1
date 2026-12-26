@@ -1,0 +1,83 @@
+const $=s=>document.querySelector(s), dialog=$('dialog'), box=$('#inside')
+let googleReady=false
+let hi=localStorage.language==='hi', db, user, topic=0, service=1
+const t=s=>s.split('|')[+hi]||s.split('|')[0]
+const areas=[
+['Jyotish|ज्योतिष','Explore your birth chart and current dasha in the context of a question about work, family or a life transition.|काम, परिवार या जीवन में बदलाव के किसी प्रश्न पर अपनी कुंडली और वर्तमान दशा की चर्चा करें।','<circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="6"/><path d="M24 6L28 15L37 11L33 20L42 24L33 28L37 37L28 33L24 42L20 33L11 37L15 28L6 24L15 20L11 11L20 15Z"/>'],
+['Vastu|वास्तु परामर्श','Discuss the entrance, orientation and room layout of your home or workplace. Describe the space without sharing its precise address.|घर या कार्यस्थल की दिशा, प्रवेश और कमरों की व्यवस्था पर चर्चा करें। पूरा पता देने की आवश्यकता नहीं है।','<path d="M3 20L24 4L45 20M8 17V42H40V17M15 42V22H33V42M24 22V42M15 32H33M3 42H45"/>'],
+['Numerology|अंक ज्योतिष','Discuss the traditional meanings associated with your name and date of birth. Include the spelling you use in your question.|अपने नाम और जन्मतिथि से जुड़े अंकों के पारंपरिक अर्थ जानें। प्रश्न में नाम की सही वर्तनी लिखें।','<circle cx="24" cy="24" r="21"/><path d="M16 16l3-2v10m7-9q6-4 6 1l-6 7h7M20 29q8-3 7 2q0 2-4 2q5 0 4 3q0 3-7 1"/>'],
+['Ratna Vigyan|रत्न विज्ञान','Learn how gemstones are interpreted in Jyotish and what questions to ask before considering a stone. No purchase is required.|ज्योतिष में रत्नों का महत्व समझें। कोई भी रत्न खरीदना अनिवार्य नहीं है।','<path d="M3 17L13 6H35L45 17L24 43Z M3 17H45M13 6L15 17L24 43L33 17L35 6M15 17L24 6L33 17"/>'],
+['Meditation|ध्यान साधना','Ask for a meditation routine suited to your experience, schedule and surroundings. Birth details are optional.|अपने अनुभव, समय और परिवेश के अनुसार ध्यान का अभ्यास सीखें। जन्म विवरण वैकल्पिक है।','<circle cx="24" cy="9" r="5"/><path d="M5 30Q12 30 16 20Q24 11 32 20Q36 30 43 30M17 25L15 32Q-1 34 9 41H39Q49 34 33 32L31 25M15 32L34 41M33 32L14 41"/>'],
+['Paravidya Shodh|पराविद्या शोध','Bring a question about spiritual knowledge, the meaning of a traditional concept or how it relates to your practice.|आध्यात्मिक ज्ञान, पारंपरिक विचारों के अर्थ या अपनी साधना से जुड़ा प्रश्न पूछें।','<path d="M24 20Q18 14 4 15V37Q15 35 24 41Q33 35 44 37V15Q30 14 24 20V41M24 15V4M17 13L12 7M31 13L36 7M9 22L18 24M9 27L18 29M39 22L30 24M39 27L30 29"/>']]
+const plans=[['Written answer|लिखित उत्तर','₹199','One focused question and a personal reply by email.|एक सवाल और ईमेल पर व्यक्तिगत लिखित उत्तर।'],['Phone consultation|फ़ोन परामर्श','₹999','A 30-minute audio call to discuss one topic privately.|एक विषय पर ३० मिनट की निजी फ़ोन वार्ता।'],['Kundli report|कुंडली रिपोर्ट','₹1,499','A personal PDF reading of your birth chart, delivered by email.|ईमेल पर आपकी जन्म कुंडली का व्यक्तिगत विश्लेषण पीडीएफ़ में।']]
+function paint(){
+ document.documentElement.lang=hi?'hi':'en'
+ document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t))
+ $('.brand span').innerHTML+='<small>'+t('Soch Sansthan|सोच संस्थान')+'</small>'
+ $('#lang').textContent=hi?'English':'हिन्दी'
+ $('#account span').textContent=user?t('Account|खाता'):t('Sign in|साइन इन')
+ $('#topics').innerHTML=areas.map(a=>'<button><svg viewBox="0 0 48 48">'+a[2]+'</svg>'+t(a[0])+'</button>').join('')
+ $('#plans').innerHTML=plans.map((a,i)=>'<article><b>'+a[1]+'</b><h3>'+t(a[0])+'</h3><p>'+t(a[2])+'</p><button class="'+(i===1?'gold':'outline')+'">'+t('Choose consultation|परामर्श चुनें')+'</button></article>').join('')
+ document.querySelectorAll('#topics button').forEach((b,i)=>b.onclick=()=>{topic=i;show('<h2>'+t(areas[i][0])+'</h2><p>'+t(areas[i][1])+'</p><button class="gold">'+t('Request consultation|परामर्श का अनुरोध')+'</button>');$('dialog .gold').onclick=()=>start(1)})
+ document.querySelectorAll('#plans button').forEach((b,i)=>b.onclick=()=>start(i))
+}
+function show(html){box.innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
+function start(i){service=i;if(i===2)topic=0;user?form():login()}
+function login(){
+ show('<h2>'+t('Register or sign in|पंजीकरण या साइन इन')+'</h2><p>'+t('Use your Google account to submit and track a private consultation request.|निजी परामर्श का अनुरोध भेजने और उसकी स्थिति देखने के लिए अपने Google खाते का उपयोग करें।')+'</p><button id="google" class="gold" '+(!googleReady?'disabled':'')+'>'+t('Continue with Google|Google से आगे बढ़ें')+'</button><p class="notice" id="msg">'+(!googleReady?t('Private preview. Google sign-in is not connected. Use sample details only. Nothing is submitted.|निजी पूर्वावलोकन। Google साइन इन अभी उपलब्ध नहीं है। केवल उदाहरण भरें। कुछ भी भेजा नहीं जाएगा।'):'')+'</p><button class="outline" id="preview">'+t('Preview the form|फ़ॉर्म देखें')+'</button>')
+ $('#preview').onclick=form
+ $('#google').onclick=async()=>{sessionStorage.selection=JSON.stringify([topic,service]);const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)$('#msg').textContent=t('Could not sign in. Please retry.|साइन इन नहीं हो सका। फिर प्रयास करें।')}
+}
+function form(){
+ const field=(name,label,type='text',attrs='')=>'<label>'+t(label)+'<input name="'+name+'" type="'+type+'" '+attrs+'></label>'
+ const select=(n,title,items,v)=>'<label>'+t(title)+'<select name="'+n+'">'+items.map((a,i)=>'<option value="'+i+'" '+(v===i?'selected':'')+'>'+t(a[0])+(n==='service'?' · '+a[1]:'')+'</option>').join('')+'</select></label>'
+ show('<h2>'+t('Consultation details|परामर्श का विवरण')+'</h2><p class="notice">'+(!user?t('Preview only. Use fictional details. No data will be sent or saved.|केवल पूर्वावलोकन। काल्पनिक विवरण भरें। जानकारी भेजी या सहेजी नहीं जाएगी।'):t('We will contact you by email to confirm the fee and timing. No payment today.|शुल्क और समय की पुष्टि ईमेल से होगी। अभी भुगतान नहीं करना है।'))+'</p><form autocomplete="off">'+select('service','Consultation|परामर्श',plans,service)+select('topic','Area of guidance|मार्गदर्शन का क्षेत्र',areas,topic)+field('full_name','Full name *|पूरा नाम *','text','required maxlength=100')+field('email','Email *|ईमेल *','email','required')+field('phone','Mobile with country code (required for calls)|देश कोड सहित मोबाइल (फ़ोन वार्ता के लिए आवश्यक)','tel','pattern="[+]?[0-9]{7,15}" placeholder="+91…"')+'<label>'+t('Preferred language|पसंदीदा भाषा')+'<select name="language"><option value="hi">हिन्दी</option><option value="en">English</option></select></label><p>'+t('Birth details are optional. For a Kundli, include the details you know. Pandit Ji may ask for clarification.|जन्म विवरण वैकल्पिक है। कुंडली के लिए जो विवरण पता हों, उन्हें भरें। पंडित जी आपसे और जानकारी माँग सकते हैं।')+'</p>'+field('dob','Date of birth|जन्म तिथि','date','min="1900-01-01" max="'+new Date().toISOString().slice(0,10)+'"')+field('birth_time','Local time of birth|जन्म का स्थानीय समय','time')+'<label><input type=checkbox id="unknown"> '+t('Birth time unknown|जन्म समय ज्ञात नहीं है')+'</label>'+field('birth_place','Birth city, state and country|जन्म नगर, राज्य और देश','text','maxlength=120')+'<label>'+t('Your question *|आपका प्रश्न *')+'<textarea name="question" required rows="3" maxlength="1000"></textarea></label><label><input type="checkbox" required name="consent"> '+t('I consent to the practice storing these details for my consultation and contacting me about this request. I can delete my request in Account.|मैं परामर्श के लिए इन विवरणों को सहेजने और मुझसे संपर्क करने की सहमति देता/देती हूँ। मैं अपने खाते से अनुरोध हटा सकता/सकती हूँ।')+'</label><p role=status class="notice" id="msg"></p><button class="gold">'+(user?t('Send request|अनुरोध भेजें'):t('Check sample form|नमूना फ़ॉर्म जाँचें'))+'</button></form>')
+ const f=$('form'),e=f.elements
+ e.language.value=hi?'hi':'en'
+ if(user){e.email.value=user.email;e.email.readOnly=true;e.full_name.value=user.user_metadata.full_name||''}
+ $('#unknown').onchange=ev=>{e.birth_time.disabled=ev.target.checked;e.birth_time.value=''}
+ function sync(){e.phone.required=e.service.value==='1';e.topic.disabled=e.service.value==='2';if(e.topic.disabled)e.topic.value='0'}
+ e.service.onchange=sync;sync()
+ f.onsubmit=async ev=>{
+ ev.preventDefault()
+ if(!e.full_name.value.trim()||!e.question.value.trim())return $('#msg').textContent=t('Enter a name and a question.|नाम और सवाल लिखें।')
+ if(!user)return $('#msg').textContent=t('Sample checked. Nothing was submitted or saved.|नमूना जाँचा गया। कोई जानकारी भेजी या सहेजी नहीं गई।')
+ const data=Object.fromEntries(new FormData(f));delete data.email
+ Object.assign(data,{consent:true,topic:+e.topic.value,service:+e.service.value,birth_time:e.birth_time.value||null,dob:data.dob||null,birth_place:data.birth_place||null,phone:data.phone||null})
+ f.querySelector('button').disabled=true
+ const {error}=await db.from('consultations').insert(data)
+ if(error){f.querySelector('button').disabled=false;$('#msg').textContent=t('Request not sent. Check your details and try again.|अनुरोध नहीं भेजा गया। विवरण जाँचें और पुनः प्रयास करें।');return}
+ show('<h2>'+t('Request received|अनुरोध प्राप्त हुआ')+'</h2><p>'+t('Please wait for email confirmation before making any payment.|भुगतान से पहले ईमेल द्वारा पुष्टि की प्रतीक्षा करें।')+'</p>')}
+}
+async function account(){
+ if(!user)return login()
+ show('<h2>'+t('My requests|मेरे अनुरोध')+'</h2><div id="records">…</div><button id="logout" class="outline">'+t('Sign out|साइन आउट')+'</button>')
+ $('#logout').onclick=async()=>{await db.auth.signOut({scope:'local'});location.replace('/')}
+ const list=$('#records'),{data,error}=await db.from('consultations').select('id,created_at,service,status').order('created_at',{ascending:false})
+ list.textContent=error?t('Unable to load.|लोड नहीं हुआ।'):data.length?'':t('No requests yet.|अभी कोई अनुरोध नहीं है।')
+ for(const row of data||[]){const p=document.createElement('p'),b=document.createElement('button')
+ p.textContent=new Date(row.created_at).toLocaleDateString(hi?'hi-IN':'en-IN')+' · '+t(plans[row.service][0])+' · '+(hi?({requested:'अनुरोध प्राप्त',confirmed:'पुष्टि हुई',completed:'पूर्ण',cancelled:'रद्द'})[row.status]:row.status)
+ b.textContent=t('Delete request|अनुरोध हटाएँ');b.className='outline'
+ b.onclick=async()=>{if(confirm(t('Permanently delete this request?|यह अनुरोध हमेशा के लिए हटाएँ?'))){const {error}=await db.from('consultations').delete().eq('id',row.id);if(!error)p.remove();else alert(t('Could not delete.|हटा नहीं सके।'))}}
+ p.append(b);list.append(p)}
+}
+$('#policy').onclick=()=>show('<h2>'+t('Privacy & terms|गोपनीयता और शर्तें')+'</h2><p>'+t('Signed-in requests are stored in Supabase for the practice to prepare your consultation and contact you. Only include your own details. Never submit identity documents, banking information or passwords. You can delete a request from your account. Preview forms send no data.|साइन इन के बाद अनुरोध Supabase में सहेजे जाते हैं ताकि संस्थान परामर्श तैयार कर सके और आपसे संपर्क कर सके। केवल अपना विवरण दें। पहचान पत्र, बैंक जानकारी या पासवर्ड न भेजें। अपने खाते से अनुरोध हटा सकते हैं। पूर्वावलोकन में कोई जानकारी नहीं भेजी जाती।')+'</p><p>'+t('A request is not a confirmed appointment. Confirm the price, delivery date and cancellation terms before paying. Spiritual guidance does not guarantee outcomes or replace professional advice.|अनुरोध करने से समय निश्चित नहीं होता। भुगतान से पहले शुल्क, तारीख और रद्द करने की शर्तें जाँचें। आध्यात्मिक मार्गदर्शन परिणाम की गारंटी या पेशेवर सलाह का विकल्प नहीं है।')+'</p>')
+$('#lang').onclick=()=>{hi=!hi;localStorage.language=hi?'hi':'en';paint()}
+$('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('#nav').classList.toggle('open'))
+$('#nav').onclick=()=>{$('#nav').classList.remove('open');$('#menu').setAttribute('aria-expanded','false')}
+$('#book').onclick=()=>start(1);$('#ask').onclick=()=>start(0);$('#account').onclick=account;$('#close').onclick=()=>dialog.close()
+dialog.onclose=()=>box.replaceChildren()
+function mark(){document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash===(location.hash||'#home')))}
+window.onhashchange=mark;mark();paint()
+for(let i=0;i<320;i++){let s=document.createElement('i');s.style.cssText='width:'+(.5+Math.random()*1.6)+'px;aspect-ratio:1;left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;opacity:'+Math.random()*.75+';animation-delay:-'+Math.random()*10+'s';$('#sky').append(s)}
+if(window.config?.url&&config.key){
+ const {createClient}=await import('./supabase.js')
+ db=createClient(config.url,config.key,{auth:{flowType:'pkce'}})
+ const {data}=await db.auth.getSession();user=data.session?.user;paint()
+ try {
+   const settings=await fetch(config.url+'/auth/v1/settings',{headers:{apikey:config.key},signal:AbortSignal.timeout(7000)})
+   googleReady=settings.ok && (await settings.json()).external?.google===true
+   if(googleReady && document.querySelector('#google')) login()
+ } catch {googleReady=false}
+ if(user&&sessionStorage.selection){[topic,service]=JSON.parse(sessionStorage.selection);sessionStorage.removeItem('selection');form()}
+}
